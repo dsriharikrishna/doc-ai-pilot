@@ -24,6 +24,15 @@ export const envSchema = z.object({
   S3_ACCESS_KEY: z.string().default('minioadmin'),
   S3_SECRET_KEY: z.string().default('minioadmin_password'),
   S3_BUCKET: z.string().default('doc-ai-pilot-files'),
+  KAFKA_BROKERS: z.string().default('localhost:9092'),
+  KAFKA_CLIENT_ID: z.string().default('doc-ai-pilot-api'),
+  KAFKA_GROUP_ID: z.string().default('doc-ai-pilot-notifications'),
+  AI_ENABLED: z
+    .string()
+    .transform((v) => v === 'true')
+    .default('false'),
+  AI_SERVICE_URL: z.string().default('http://localhost:8000'),
+  AI_INTERNAL_TOKEN: z.string().default('dev-ai-internal-token'),
 });
 
 export type EnvConfig = z.infer<typeof envSchema>;

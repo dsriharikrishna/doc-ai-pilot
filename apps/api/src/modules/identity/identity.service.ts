@@ -268,4 +268,29 @@ export class IdentityService {
     }
     return { ok: true };
   }
+
+  async revokeAllOtherSessions(userId: string, currentRefreshToken?: string) {
+    let currentSid: string | null = null;
+    if (currentRefreshToken) {
+      try {
+        const payload = await this.jwtService.verifyAsync<{ sid: string }>(
+          currentRefreshToken,
+          { secret: this.config.getOrThrow<string>('JWT_REFRESH_SECRET') },
+        );
+        currentSid = payload.sid;
+      } catch {
+        currentSid = null;
+      }
+    }
+
+    await this.prisma.session.updateMany({
+      where: {
+        userId,
+        revokedAt: null,
+        ...(currentSid ? { id: { not: currentSid } } : {}),
+      },
+      data: { revokedAt: new Date() },
+    });
+    return { ok: true };
+  }
 }

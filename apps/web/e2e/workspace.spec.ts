@@ -219,4 +219,81 @@ test.describe('Sprint 03 + Sprint 04 Auth, Orgs, RBAC & Workspace Regression', (
       page.getByRole('heading', { name: 'sprint07-test.txt' }),
     ).toBeVisible();
   });
+
+  test('Sprint 08: notifications bell, BullMQ mention delivery & Admin Analytics/Audit Logs', async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+
+    // Open NotificationBell and mark all as read if unread exist
+    await page.getByRole('button', { name: 'Notifications' }).click();
+    await expect(page.getByText('Notifications')).toBeVisible();
+    const markAll = page.getByRole('button', { name: 'Mark all as read' });
+    if (await markAll.isVisible()) {
+      await markAll.click();
+    }
+
+    // Navigate to Admin & Analytics
+    await page.getByRole('link', { name: 'Admin & Analytics' }).click();
+    await expect(page).toHaveURL(/\/workspace\/acme-corp\/admin$/);
+    await expect(
+      page.getByRole('heading', { name: 'Admin & Analytics' }),
+    ).toBeVisible();
+    await expect(page.getByText('Total Members')).toBeVisible();
+    await expect(page.getByText('Total Documents')).toBeVisible();
+    await expect(page.getByText('Immutable Audit Logs')).toBeVisible();
+  });
+
+  test('Sprint 09: Cmd+K Command Palette & /search full-text filtering', async ({
+    page,
+  }) => {
+    await signInAsAdmin(page);
+
+    await page.getByRole('button', { name: /Quick Search/i }).click();
+    const searchInput = page.getByPlaceholder(
+      'Search documents, folders, and members...',
+    );
+    await expect(searchInput).toBeVisible();
+    await searchInput.fill('Welcome');
+    await expect(
+      page.getByText('Welcome to Acme Knowledge Base').first(),
+    ).toBeVisible({ timeout: 10_000 });
+
+    await page.getByRole('button', { name: /Open full search/i }).click();
+    await expect(page).toHaveURL(/\/workspace\/acme-corp\/search/);
+    await expect(page.getByRole('heading', { name: 'Search' })).toBeVisible();
+  });
+
+  test('Sprint 10: account security sessions list & security headers', async ({
+    page,
+    request,
+  }) => {
+    const res = await request.get('http://localhost:4000/api/v1');
+    expect(res.headers()['x-content-type-options']).toBe('nosniff');
+    expect(res.headers()['traceparent']).toBeTruthy();
+
+    await signInAsAdmin(page);
+    await page.getByRole('link', { name: 'Account Security' }).click();
+    await expect(page).toHaveURL(/\/workspace\/account\/security$/);
+    await expect(
+      page.getByRole('heading', { name: /Account Security/i }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('button', { name: 'Log out all other devices' }),
+    ).toBeVisible();
+  });
+
+  test('Sprint 12: AI settings page & status endpoint', async ({
+    page,
+    request,
+  }) => {
+    const statusRes = await request.get('http://localhost:4000/api/v1/ai/status');
+    expect(statusRes.ok()).toBeTruthy();
+
+    await signInAsAdmin(page);
+    await page.goto('/workspace/acme-corp/settings/ai');
+    await expect(
+      page.getByRole('heading', { name: /AI Settings/i }),
+    ).toBeVisible();
+  });
 });

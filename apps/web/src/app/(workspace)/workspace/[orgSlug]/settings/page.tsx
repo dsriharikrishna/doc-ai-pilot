@@ -1,8 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus, Search, UserPlus, Users } from 'lucide-react';
+import { Plus, Search, Sparkles, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import {
@@ -135,14 +136,21 @@ export default function OrgSettingsPage() {
         </div>
 
         {isAdmin && (
-          <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
-            <DialogTrigger asChild>
-              <Button>
-                <UserPlus className="mr-2 h-4 w-4" />
-                Invite Member
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" asChild>
+              <Link href={`/workspace/${activeOrg?.slug ?? 'acme-corp'}/settings/ai`}>
+                <Sparkles className="mr-2 h-4 w-4 text-primary" />
+                AI Settings
+              </Link>
+            </Button>
+            <Dialog open={inviteOpen} onOpenChange={setInviteOpen}>
+              <DialogTrigger asChild>
+                <Button>
+                  <UserPlus className="mr-2 h-4 w-4" />
+                  Invite Member
+                </Button>
+              </DialogTrigger>
+              <DialogContent>
               <DialogHeader>
                 <DialogTitle>Invite Member</DialogTitle>
               </DialogHeader>
@@ -186,6 +194,7 @@ export default function OrgSettingsPage() {
               </div>
             </DialogContent>
           </Dialog>
+          </div>
         )}
       </div>
 

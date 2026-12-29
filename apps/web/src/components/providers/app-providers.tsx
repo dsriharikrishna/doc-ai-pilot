@@ -8,6 +8,7 @@ import {
   QueryClientProvider,
 } from '@tanstack/react-query';
 import { Toaster, toast } from 'sonner';
+import { OfflineBanner } from '@/components/workspace/offline-banner';
 import { useUIStore } from '@/stores/ui-store';
 
 export function AppProviders({ children }: { children: React.ReactNode }) {
@@ -54,6 +55,7 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
 
   return (
     <QueryClientProvider client={queryClient}>
+      <OfflineBanner />
       {children}
       <Toaster richColors position="bottom-right" />
     </QueryClientProvider>

@@ -41,6 +41,7 @@ model Organization {
   invitations Invitation[]
   folders     Folder[]
   documents   Document[]
+  auditLogs   AuditLog[]
 
   @@map("organizations")
 }
@@ -64,6 +65,8 @@ model User {
   docActivities  DocumentActivity[]
   comments       Comment[]
   files          FileRecord[]
+  notifications  Notification[]
+  auditLogs      AuditLog[]
 
   @@map("users")
 }
@@ -186,9 +189,10 @@ model Document {
   title          String
   icon           String?
   tags           String[]           @default([])
-  contentJson    Json               @default("{}") @map("content_json")
-  yjsState       Bytes?             @map("yjs_state")
-  version        Int                @default(1)
+  contentJson    Json                       @default("{}") @map("content_json")
+  yjsState       Bytes?                     @map("yjs_state")
+  searchVector   Unsupported("tsvector")?   @map("search_vector")
+  version        Int                        @default(1)
   isTemplate     Boolean            @default(false) @map("is_template")
   isFavorite     Boolean            @default(false) @map("is_favorite")
   deletedAt      DateTime?          @map("deleted_at") @db.Timestamptz()
@@ -249,6 +253,43 @@ model FileRecord {
 
   @@index([documentId, status, createdAt(sort: Desc)])
   @@map("files")
+}
+
+model Notification {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  userId         String       @map("user_id") @db.Uuid
+  type           String
+  title          String
+  targetUrl      String?      @map("target_url")
+  payload        Json         @default("{}")
+  readAt         DateTime?    @map("read_at") @db.Timestamptz()
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz()
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, organizationId, readAt, createdAt(sort: Desc)])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @map("organization_id") @db.Uuid
+  actorId        String?      @map("actor_id") @db.Uuid
+  action         String
+  targetType     String       @map("target_type")
+  targetId       String?      @map("target_id")
+  ipAddress      String?      @map("ip_address")
+  userAgent      String?      @map("user_agent")
+  metadata       Json         @default("{}")
+  createdAt      DateTime     @default(now()) @map("created_at") @db.Timestamptz()
+
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  actor          User?        @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, createdAt(sort: Desc)])
+  @@index([organizationId, action, createdAt(sort: Desc)])
+  @@map("audit_logs")
 }
 
 model YjsUpdate {

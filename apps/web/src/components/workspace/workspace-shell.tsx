@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import {
   Check,
   ChevronsUpDown,
+  FileText,
   Home,
+  KeyRound,
   LogOut,
   Menu,
   Moon,
@@ -14,6 +16,7 @@ import {
   Plus,
   Search,
   Settings,
+  Shield,
   Star,
   Sun,
   Trash2,
@@ -22,13 +25,15 @@ import {
 } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { CommandPalette } from '@/components/workspace/command-palette';
 import { FolderTree } from '@/components/workspace/folder-tree';
+import { NotificationBell } from '@/components/workspace/notification-bell';
 import { SystemStatusBadge } from '@/components/workspace/system-status-badge';
 import { API_BASE_URL } from '@/lib/api-client';
 import { useAuthStore } from '@/stores/auth-store';
 import { useUIStore } from '@/stores/ui-store';
 
-function SidebarContent() {
+function SidebarContent({ onOpenSearch }: { onOpenSearch: () => void }) {
   const router = useRouter();
   const { orgs, activeOrgId, setActiveOrgId, user, clearSession } =
     useAuthStore();
@@ -114,6 +119,7 @@ function SidebarContent() {
 
         <button
           type="button"
+          onClick={onOpenSearch}
           className="flex w-full items-center justify-between rounded-md border bg-background px-2.5 py-1.5 text-xs text-muted-foreground hover:bg-muted"
         >
           <span className="flex items-center gap-2">
@@ -141,14 +147,30 @@ function SidebarContent() {
 
       <div className="space-y-1 border-t pt-2">
         {activeOrg && isAdmin && (
-          <Link
-            href={`/workspace/${activeOrg.slug}/settings`}
-            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
-          >
-            <Settings className="h-4 w-4" />
-            Organization Settings
-          </Link>
+          <>
+            <Link
+              href={`/workspace/${activeOrg.slug}/admin`}
+              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Shield className="h-4 w-4" />
+              Admin &amp; Analytics
+            </Link>
+            <Link
+              href={`/workspace/${activeOrg.slug}/settings`}
+              className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <Settings className="h-4 w-4" />
+              Organization Settings
+            </Link>
+          </>
         )}
+        <Link
+          href="/workspace/account/security"
+          className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+        >
+          <KeyRound className="h-4 w-4" />
+          Account Security
+        </Link>
         <button
           type="button"
           onClick={handleLogout}
@@ -175,6 +197,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
   } = useUIStore();
   const { orgs, activeOrgId } = useAuthStore();
   const activeOrg = orgs.find((o) => o.id === activeOrgId) ?? orgs[0];
+  const [searchOpen, setSearchOpen] = useState(false);
 
   const cycleTheme = () => {
     setTheme(theme === 'dark' ? 'light' : 'dark');
@@ -182,9 +205,10 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex h-screen overflow-hidden bg-background text-foreground">
+      <CommandPalette open={searchOpen} onOpenChange={setSearchOpen} />
       {sidebarOpen && (
         <aside className="hidden w-[260px] shrink-0 border-r bg-card md:block">
-          <SidebarContent />
+          <SidebarContent onOpenSearch={() => setSearchOpen(true)} />
         </aside>
       )}
 
@@ -205,7 +229,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
                 <X className="h-4 w-4" />
               </Button>
             </div>
-            <SidebarContent />
+            <SidebarContent onOpenSearch={() => setSearchOpen(true)} />
           </aside>
         </div>
       )}
@@ -243,6 +267,7 @@ export function WorkspaceShell({ children }: { children: React.ReactNode }) {
 
           <div className="flex items-center gap-2">
             <SystemStatusBadge />
+            <NotificationBell />
             <Button
               variant="ghost"
               size="icon"

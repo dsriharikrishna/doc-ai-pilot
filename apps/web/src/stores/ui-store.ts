@@ -2,7 +2,7 @@
 
 import { create } from 'zustand';
 
-export type RightDrawerType = 'none' | 'comments' | 'history' | 'files';
+export type RightDrawerType = 'none' | 'comments' | 'history' | 'files' | 'ai';
 export type ThemeMode = 'light' | 'dark' | 'system';
 
 interface UIState {

@@ -31,6 +31,33 @@ services:
       timeout: 5s
       retries: 5
 
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: doc-ai-pilot-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+    ports:
+      - "9092:9092"
+    volumes:
+      - kafka_data:/tmp/kraft-combined-logs
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
   s3:
     image: chrislusf/seaweedfs:latest
     container_name: doc-ai-pilot-s3
@@ -68,12 +95,20 @@ services:
       S3_BUCKET: doc-ai-pilot-files
       S3_ACCESS_KEY: minioadmin
       S3_SECRET_KEY: minioadmin_password
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_CLIENT_ID: doc-ai-pilot-api
+      KAFKA_GROUP_ID: doc-ai-pilot-notifications
+      AI_ENABLED: ${AI_ENABLED:-false}
+      AI_SERVICE_URL: http://ai:8000
+      AI_INTERNAL_TOKEN: dev-ai-internal-token
     ports:
       - "4000:4000"
     depends_on:
       postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      kafka:
         condition: service_healthy
 
   web:
@@ -91,7 +126,29 @@ services:
     depends_on:
       - api
 
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    container_name: doc-ai-pilot-jaeger
+    profiles: ["observability"]
+    ports:
+      - "16686:16686"
+      - "4318:4318"
+
+  ai:
+    build:
+      context: ./services/ai
+      dockerfile: Dockerfile
+    container_name: doc-ai-pilot-ai
+    profiles: ["ai"]
+    environment:
+      AI_ENABLED: "true"
+      AI_PROVIDER: mock
+      AI_INTERNAL_TOKEN: dev-ai-internal-token
+    ports:
+      - "8000:8000"
+
 volumes:
   postgres_data:
   redis_data:
   s3_data:
+  kafka_data:

@@ -3,9 +3,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { History, MessageSquare, Paperclip, Star } from 'lucide-react';
+import { History, MessageSquare, Paperclip, Sparkles, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import * as Y from 'yjs';
+import {
+  AI_FEATURE_ENABLED,
+  AIAssistantSheet,
+} from '@/components/editor/ai-assistant-sheet';
 import { AttachmentsSheet } from '@/components/editor/attachments-sheet';
 import { CommentsSheet } from '@/components/editor/comments-sheet';
 import { DocumentEditor } from '@/components/editor/document-editor';
@@ -55,6 +59,13 @@ export default function DocumentDetailPage() {
     queryFn: () => apiFetch<DocumentDetail>(`/docs/${docId}`),
     enabled: Boolean(activeOrgId && docId),
   });
+
+  const aiStatusQuery = useQuery({
+    queryKey: ['ai-status'],
+    queryFn: () => apiFetch<{ enabled: boolean }>('/ai/status'),
+    enabled: Boolean(activeOrgId),
+  });
+  const aiEnabled = AI_FEATURE_ENABLED || aiStatusQuery.data?.enabled === true;
 
   const ydoc = useMemo(() => new Y.Doc(), [docId, editorKey]);
   const [provider, setProvider] = useState<YjsSocketProvider | null>(null);
@@ -234,6 +245,16 @@ export default function DocumentDetailPage() {
             <History className="mr-1.5 h-3.5 w-3.5" />
             History
           </Button>
+          {aiEnabled && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setRightDrawer('ai')}
+            >
+              <Sparkles className="mr-1.5 h-3.5 w-3.5 text-primary" />
+              AI
+            </Button>
+          )}
         </div>
       </div>
 
@@ -275,6 +296,21 @@ export default function DocumentDetailPage() {
       />
       <CommentsSheet documentId={doc.id} canComment={canComment} />
       <AttachmentsSheet documentId={doc.id} canEdit={canEdit} />
+      <AIAssistantSheet
+        documentId={doc.id}
+        contentText={JSON.stringify(doc.contentJson)}
+        aiEnabled={aiEnabled}
+        onInsertText={
+          canEdit
+            ? (text) => {
+                const fragment = ydoc.getXmlFragment('default');
+                const paragraph = new Y.XmlElement('paragraph');
+                paragraph.insert(0, [new Y.XmlText(text)]);
+                fragment.insert(fragment.length, [paragraph]);
+              }
+            : undefined
+        }
+      />
     </div>
   );
 }

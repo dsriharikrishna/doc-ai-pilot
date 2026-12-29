@@ -15,6 +15,7 @@ import { ConfigService } from '@nestjs/config';
 import { Request, Response } from 'express';
 import { AuthUser, CurrentUser } from '../../common/auth/auth.decorators';
 import { JwtAuthGuard } from '../../common/auth/jwt-auth.guard';
+import { RateLimit, RateLimitGuard } from '../../common/redis/rate-limit.guard';
 import { LoginDto, OAuthDemoLoginDto, RegisterDto } from './dto/auth.dto';
 import { IdentityService } from './identity.service';
 
@@ -47,6 +48,8 @@ export class IdentityController {
   }
 
   @Post('register')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(10, 60)
   async register(
     @Body() dto: RegisterDto,
     @Req() req: Request,
@@ -58,6 +61,8 @@ export class IdentityController {
   }
 
   @Post('login')
+  @UseGuards(RateLimitGuard)
+  @RateLimit(20, 60)
   @HttpCode(HttpStatus.OK)
   async login(
     @Body() dto: LoginDto,
@@ -127,5 +132,12 @@ export class IdentityController {
   @UseGuards(JwtAuthGuard)
   revokeSession(@CurrentUser() user: AuthUser, @Param('id') id: string) {
     return this.identityService.revokeSession(user.userId, id);
+  }
+
+  @Delete('sessions')
+  @UseGuards(JwtAuthGuard)
+  revokeAllOther(@CurrentUser() user: AuthUser, @Req() req: Request) {
+    const token = req.cookies?.[REFRESH_COOKIE] as string | undefined;
+    return this.identityService.revokeAllOtherSessions(user.userId, token);
   }
 }

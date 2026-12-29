@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { DocPermission, OrgRole, Prisma } from '@prisma/client';
+import { sanitizeTipTapJson } from '../../common/security/tiptap-sanitizer';
 import { PrismaService } from '../../prisma/prisma.service';
 import { DocumentPermissionService } from './document-permission.service';
 import {
@@ -151,10 +152,12 @@ export class DocumentService {
       throw new BadRequestException('Viewers cannot create documents');
     }
 
-    let initialContent: Prisma.InputJsonValue = (dto.contentJson ?? {
-      type: 'doc',
-      content: [{ type: 'paragraph' }],
-    }) as Prisma.InputJsonValue;
+    let initialContent: Prisma.InputJsonValue = sanitizeTipTapJson(
+      dto.contentJson ?? {
+        type: 'doc',
+        content: [{ type: 'paragraph' }],
+      },
+    ) as Prisma.InputJsonValue;
 
     if (dto.templateId) {
       const tpl = await this.prisma.document.findFirst({
@@ -275,7 +278,11 @@ export class DocumentService {
             ? { isFavorite: dto.isFavorite }
             : {}),
           ...(dto.contentJson !== undefined
-            ? { contentJson: dto.contentJson as Prisma.InputJsonValue }
+            ? {
+                contentJson: sanitizeTipTapJson(
+                  dto.contentJson,
+                ) as Prisma.InputJsonValue,
+              }
             : {}),
           version: nextVersion,
         },

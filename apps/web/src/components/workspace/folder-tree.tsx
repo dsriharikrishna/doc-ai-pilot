@@ -152,6 +152,13 @@ export function FolderTree() {
       >
         <Link
           href={`/workspace/${orgSlug}/docs/${doc.id}`}
+          onMouseEnter={() =>
+            queryClient.prefetchQuery({
+              queryKey: ['doc', doc.id],
+              queryFn: () => apiFetch(`/docs/${doc.id}`),
+              staleTime: 30_000,
+            })
+          }
           className="flex flex-1 items-center gap-1.5 truncate"
         >
           <FileText className="h-3.5 w-3.5 shrink-0" />

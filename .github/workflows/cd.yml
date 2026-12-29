@@ -1,0 +1,53 @@
+name: CD (AWS ECS Deploy)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  AWS_REGION: us-east-1
+  ECR_API_REPO: doc-ai-pilot-api
+  ECR_WEB_REPO: doc-ai-pilot-web
+  ECS_CLUSTER: doc-ai-pilot-prod
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build & Push API Image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          docker build -t $REGISTRY/$ECR_API_REPO:$IMAGE_TAG ./apps/api
+          docker push $REGISTRY/$ECR_API_REPO:$IMAGE_TAG
+
+      - name: Build & Push Web Image
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+        run: |
+          docker build --build-arg NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL -t $REGISTRY/$ECR_WEB_REPO:$IMAGE_TAG ./apps/web
+          docker push $REGISTRY/$ECR_WEB_REPO:$IMAGE_TAG
+
+      - name: Update ECS Services
+        run: |
+          aws ecs update-service --cluster $ECS_CLUSTER --service api --force-new-deployment
+          aws ecs update-service --cluster $ECS_CLUSTER --service web --force-new-deployment
